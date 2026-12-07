@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "handwrite-tc"
+version = "0.1.0"
+description = "Traditional Chinese handwriting generation on top of PenGPT-Chinese"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pyarrow",
+    "matplotlib",
+    # torch: install the build for your platform first (pytorch.org)
+    "torch>=2.4",
+    # needed by PenGPT-Chinese itself
+    "einops",
+    "pillow",
+]
+
+[project.optional-dependencies]
+data = ["opencc-python-reimplemented", "scipy"]
+dev = ["pytest"]
+
+[project.scripts]
+handwrite-tc = "handwrite_tc.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/handwrite_tc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
