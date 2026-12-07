@@ -1,0 +1,65 @@
+--- a/pengpt.py
++++ b/pengpt.py
+@@ -119,6 +119,7 @@
+     train_seed: int = 0
+     out_dir: str = "out/default"
+     resume: str = ""
++    init: str = ""          # fine-tune: start from this checkpoint's weights and tokenizer, on new data
+     wandb: bool = False
+     wandb_project: str = "pengpt"
+     wandb_entity: str = ""
+@@ -1715,6 +1716,9 @@
+     print(f"compiled {len(widths)} batch widths in {time.time() - t0:.0f}s")
+ 
+ 
++FINETUNE_DATA_FIELDS = ("dataset", "test", "exclude", "holdout", "glyph_file", "max_train")
++
++
+ def train(data_cfg, model_cfg, train_cfg):
+     device = distribute(train_cfg)
+     torch.set_float32_matmul_precision("high")
+@@ -1734,9 +1738,24 @@
+                   f"(checkpoint value, command-line value)")
+         data_cfg = resumed_cfg
+ 
++    init = None
++    if train_cfg.init and not ckpt:
++        # Fine-tune: keep the checkpoint's architecture, tokenizer and data settings; take only the data fields
++        # given on the command line (dataset, test, exclude, holdout, glyph_file, max_train) when they differ
++        # from DataConfig's defaults. New writers get new embeddings started at the mean of the old ones.
++        init = read_checkpoint(train_cfg.init, device)
++        model_cfg = init["model_config"]
++        base, default = restore(init["data_config"]), DataConfig()
++        for k in FINETUNE_DATA_FIELDS:
++            if getattr(data_cfg, k) != getattr(default, k):
++                setattr(base, k, getattr(data_cfg, k))
++        data_cfg = base
++        print(f"Fine-tuning from {train_cfg.init} on {data_cfg.dataset}")
++
+     torch.manual_seed(data_cfg.seed + train_cfg.train_seed)
++    merges = ckpt["merges"] if ckpt else init["merges"] if init else None
+     train_dataset, test_dataset, stroke_tok = create_datasets(
+-        data_cfg, merges=ckpt["merges"] if ckpt else None, sources=ckpt.get("sources") if ckpt else None)
++        data_cfg, merges=merges, sources=ckpt.get("sources") if ckpt else None)
+ 
+     source_id(train_dataset, train_cfg.showcase_source)
+ 
+@@ -1747,6 +1766,18 @@
+     torch.manual_seed(data_cfg.seed + train_cfg.train_seed + RANK)
+ 
+     step, best_loss = 0, None
++    if init:
++        state, old = dict(init["model"]), list(init["sources"])
++        W_old = state["source_emb.weight"].to(device)
++        W_new = W_old[1:].mean(0, keepdim=True).repeat(len(train_dataset.sources), 1)
++        index = {w: i for i, w in enumerate(old)}
++        kept = 0
++        for i, w in enumerate(train_dataset.sources):
++            if w in index:
++                W_new[i], kept = W_old[index[w]], kept + 1
++        state["source_emb.weight"] = W_new
++        model.load_state_dict(state)
++        print(f"Writers: {kept} carried over, {len(train_dataset.sources) - kept} new")
+     if ckpt:
+         model.load_state_dict(ckpt["model"])
+         for opt, state in zip(optimizers, ckpt["optimizer"]):
