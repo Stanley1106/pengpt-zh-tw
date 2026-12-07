@@ -1,0 +1,105 @@
+{
+ "raw samples": 684646,
+ "duplicates dropped": 62360,
+ "samples": 622286,
+ "blocks per char": {
+  "3": 13023,
+  "2": 43,
+  "1": 13
+ },
+ "most common block-size patterns (unique samples per block)": [
+  [
+   [
+    3,
+    12,
+    30
+   ],
+   2229
+  ],
+  [
+   [
+    3,
+    15,
+    27
+   ],
+   2100
+  ],
+  [
+   [
+    2,
+    23,
+    30
+   ],
+   1623
+  ],
+  [
+   [
+    2,
+    13,
+    30
+   ],
+   1165
+  ],
+  [
+   [
+    2,
+    16,
+    27
+   ],
+   908
+  ],
+  [
+   [
+    1,
+    24,
+    30
+   ],
+   809
+  ],
+  [
+   [
+    3,
+    14,
+    28
+   ],
+   698
+  ],
+  [
+   [
+    2,
+    18,
+    28
+   ],
+   582
+  ]
+ ],
+ "characters": 13079,
+ "distinct (block, position) keys": 75,
+ "samples per char [min, median, max]": [
+  1,
+  45,
+  182
+ ],
+ "samples per writer [min, median, max]": [
+  1,
+  13018,
+  13065
+ ],
+ "strokes per char p5/50/95": [
+  6.0,
+  13.0,
+  21.0
+ ],
+ "points per char p5/50/95": [
+  111.0,
+  223.0,
+  392.0
+ ],
+ "with timestamps": "622286 (100.0%)",
+ "timestamps non-decreasing": "622286 of 622286",
+ "writing time ms p5/50/95": [
+  1542.0,
+  3232.0,
+  6937.0
+ ]
+}
