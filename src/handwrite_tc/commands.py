@@ -15,6 +15,7 @@ def write(argv=None):
     ap.add_argument("--style", help="a writer vector from `handwrite-tc style` (your own hand); overrides --writer")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--temperature", type=float, default=0.4, help="lower is neater, higher is looser")
+    ap.add_argument("--redraw", type=int, default=3, help="rounds of rewriting badly written characters (0: off)")
     ap.add_argument("--width", type=float, default=3.2, help="line width, in model units (~14 characters at 3.2)")
     ap.add_argument("--pull", type=float, default=LayoutParams.pull,
                     help="0 keeps the model's character sizes, 1 uses natural sizes")
@@ -28,7 +29,7 @@ def write(argv=None):
         import numpy as np
         a.writer = Path(a.style).stem
         hw.add_writer(a.writer, np.load(a.style))
-    page = hw.write(text, WriteOptions(writer=a.writer, temperature=a.temperature, seed=a.seed,
+    page = hw.write(text, WriteOptions(writer=a.writer, temperature=a.temperature, seed=a.seed, redraw=a.redraw,
                                        layout=LayoutParams(line_width=a.width, pull=a.pull)))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, replace
 
+from .check import is_bad
 from .config import Config
 from .layout import Item, LayoutParams, Page, SizeTable, layout
 from .vendor import pengpt_modules
@@ -14,6 +15,7 @@ class WriteOptions:
     writer: str = ""            # a writer's name (Handwriter.writers, or one added by add_writer); "" = no one in particular
     temperature: float = 0.4    # lower is neater, higher is looser and errs more
     seed: int = 0
+    redraw: int = 3             # rounds of rewriting characters that stray from their skeleton (check.py); 0 = off
     layout: LayoutParams | None = None
 
 
@@ -66,6 +68,10 @@ class Handwriter:
             sources.append(name)
         return sources.index(name)
 
+    def _is_bad(self, c, word) -> bool:
+        told = self.dataset.told
+        return len(word) == 0 or is_bad(self.strokes.to_strokes(word), told.shape_file.strokes(told.shape_rows[c]))
+
     def can_write(self, c: str) -> bool:
         return is_hanzi(c) and c in self.dataset.told.shape_rows
 
@@ -79,6 +85,12 @@ class Handwriter:
         with self._lock:
             # two characters at a time, each pair continuing from the one before, as PenGPT-Chinese writes
             words = self.P.write_paragraph(self.model, self.dataset, " ".join(hanzi), params) if hanzi else []
+            for _ in range(o.redraw):
+                bad = [i for i, (c, w) in enumerate(zip(hanzi, words)) if self._is_bad(c, w)]
+                if not bad:
+                    break
+                words = self.P.write_paragraph(self.model, self.dataset, " ".join(hanzi), params,
+                                               words=list(words), redo=bad)
         inks = iter([self.strokes.to_strokes(w) for w in words])
         items = [Item(c, next(inks) if self.can_write(c) else None) for c in text]
         lp = replace(o.layout or LayoutParams(), seed=o.seed)
