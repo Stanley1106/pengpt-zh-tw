@@ -6,6 +6,7 @@ import sys
 COMMANDS = {
     "write": ("handwrite_tc.commands:write", "write text as handwriting (PNG or SVG)"),
     "writers": ("handwrite_tc.commands:writers", "list the writers the model knows"),
+    "style": ("handwrite_tc.style", "fit a writer vector to your own handwriting"),
     "stust": ("handwrite_tc.data.stust", "STUST XML: report, writer analysis, convert to .hand.parquet"),
     "moe": ("handwrite_tc.data.moe", "fetch Taiwan MOE stroke XML (the skeletons)"),
     "glyphs": ("handwrite_tc.data.glyphs", "build the MOE-first glyph table and the no-skeleton exclude list"),

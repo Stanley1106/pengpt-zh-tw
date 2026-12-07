@@ -12,6 +12,7 @@ def write(argv=None):
     ap.add_argument("-f", "--file", help="read the text from this file")
     ap.add_argument("-o", "--out", required=True, help="output .png or .svg")
     ap.add_argument("--writer", default="", help="a training writer (see `handwrite-tc writers`)")
+    ap.add_argument("--style", help="a writer vector from `handwrite-tc style` (your own hand); overrides --writer")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--temperature", type=float, default=0.4, help="lower is neater, higher is looser")
     ap.add_argument("--width", type=float, default=3.2, help="line width, in model units (~14 characters at 3.2)")
@@ -23,6 +24,10 @@ def write(argv=None):
     from .engine import Handwriter, WriteOptions
     from .render import to_png, to_svg
     hw = Handwriter()
+    if a.style:
+        import numpy as np
+        a.writer = Path(a.style).stem
+        hw.add_writer(a.writer, np.load(a.style))
     page = hw.write(text, WriteOptions(writer=a.writer, temperature=a.temperature, seed=a.seed,
                                        layout=LayoutParams(line_width=a.width, pull=a.pull)))
     out = Path(a.out)

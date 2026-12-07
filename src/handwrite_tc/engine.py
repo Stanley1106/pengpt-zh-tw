@@ -11,7 +11,7 @@ from .vendor import pengpt_modules
 
 @dataclass
 class WriteOptions:
-    writer: str = ""            # a training writer's name (see Handwriter.writers); "" = no one in particular
+    writer: str = ""            # a writer's name (Handwriter.writers, or one added by add_writer); "" = no one in particular
     temperature: float = 0.4    # lower is neater, higher is looser and errs more
     seed: int = 0
     layout: LayoutParams | None = None
@@ -51,6 +51,20 @@ class Handwriter:
     @property
     def writers(self) -> list[str]:
         return [w for w in self.dataset.sources if w]
+
+    def add_writer(self, name: str, vector) -> int:
+        """let write() use a writer vector made outside training (handwrite_tc.style) under `name`; returns its slot"""
+        import numpy as np
+        import torch
+        emb, sources = self.model.source_emb, self.dataset.sources
+        v = torch.as_tensor(np.asarray(vector), dtype=emb.weight.dtype, device=emb.weight.device)
+        if name in sources:
+            emb.weight.data[sources.index(name)] = v
+        else:
+            emb.weight = torch.nn.Parameter(torch.cat([emb.weight.data, v[None]]), requires_grad=False)
+            emb.num_embeddings += 1
+            sources.append(name)
+        return sources.index(name)
 
     def can_write(self, c: str) -> bool:
         return is_hanzi(c) and c in self.dataset.told.shape_rows
