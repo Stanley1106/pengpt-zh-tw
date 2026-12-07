@@ -1,6 +1,6 @@
 # handwrite-tc
 
-把文字寫成**繁體中文、台灣筆順**的手寫字，輸出 PNG／SVG。
+把文字寫成**繁體中文、台灣筆順**的手寫字，輸出 PNG／SVG；也能照你的筆跡寫。
 
 ```bash
 handwrite-tc write "今天下了一場小雨，空氣很清新。我們沿著河邊散步，看見幾隻鳥在樹上唱歌，心情也跟著輕鬆起來。" --seed 2 -o out.png
@@ -34,9 +34,28 @@ handwrite-tc write -f note.txt -o note.svg                # 讀檔
 |---|---|---|
 | `--temperature` | 0.4 | 低＝工整、像字型；高＝隨性，也比較容易寫錯 |
 | `--seed` | 0 | 換一個數字就是另一次書寫 |
+| `--style` | | 自己的書寫者向量（見下一節） |
 | `--writer` | | 南臺的某位書寫者（`handwrite-tc writers` 列出全部） |
+| `--redraw` | 3 | 跟骨架差太多的字最多重寫幾輪；0 關閉 |
 | `--width` | 3.2 | 行寬（約 14 字） |
 | `--pull` | 0.7 | 字的大小：0 照模型、1 照該字的自然大小 |
+
+### 寫得像自己
+
+把自己寫的字存成 JSON（約 80 字，用什麼工具錄都可以）：
+
+```json
+{"samples": [{"char": "你", "strokes": [[[x, y], [x, y], ...], ...]}]}
+```
+
+每筆照書寫順序、至少 2 點；y 往下，座標單位不拘。擬合書寫者向量，之後寫字都加上它：
+
+```bash
+handwrite-tc style me.json me.npy
+handwrite-tc write "今天下了一場小雨。" --style me.npy -o out.png
+```
+
+學得到字的大小、寬度和字距，筆畫細節不太像。
 
 ### 在 Python 裡
 
@@ -79,6 +98,8 @@ src/handwrite_tc/
   engine.py       Handwriter：載入模型，文字 → Page
   layout.py       排版：字的大小、換行、抖動
   punctuation.py  標點的手寫範本
+  style.py        用自己的字擬合書寫者向量
+  check.py        壞字判定（跟骨架差太多就重寫）
   render.py       Page → SVG／PNG
   config.py       所有路徑（環境變數 HANDWRITE_*）
   vendor.py       匯入 PenGPT-Chinese
