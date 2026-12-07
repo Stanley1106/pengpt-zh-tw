@@ -7,6 +7,7 @@ COMMANDS = {
     "stust": ("handwrite_tc.data.stust", "STUST XML: report, writer analysis, convert to .hand.parquet"),
     "moe": ("handwrite_tc.data.moe", "fetch Taiwan MOE stroke XML (the skeletons)"),
     "glyphs": ("handwrite_tc.data.glyphs", "build the MOE-first glyph table and the no-skeleton exclude list"),
+    "sizes": ("handwrite_tc.data.sizes", "measure each character's natural size for layout"),
 }
 
 
