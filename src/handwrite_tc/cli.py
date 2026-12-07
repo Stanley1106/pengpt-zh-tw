@@ -4,6 +4,8 @@ import importlib
 import sys
 
 COMMANDS = {
+    "write": ("handwrite_tc.commands:write", "write text as handwriting (PNG or SVG)"),
+    "writers": ("handwrite_tc.commands:writers", "list the writers the model knows"),
     "stust": ("handwrite_tc.data.stust", "STUST XML: report, writer analysis, convert to .hand.parquet"),
     "moe": ("handwrite_tc.data.moe", "fetch Taiwan MOE stroke XML (the skeletons)"),
     "glyphs": ("handwrite_tc.data.glyphs", "build the MOE-first glyph table and the no-skeleton exclude list"),
@@ -18,8 +20,8 @@ def main(argv=None):
         for name, (_, about) in COMMANDS.items():
             print(f"  {name:8s} {about}")
         return 0 if argv and argv[0] in ("-h", "--help") else 2
-    module, _ = COMMANDS[argv[0]]
-    return importlib.import_module(module).main(argv[1:])
+    module, _, func = COMMANDS[argv[0]][0].partition(":")
+    return getattr(importlib.import_module(module), func or "main")(argv[1:])
 
 
 if __name__ == "__main__":

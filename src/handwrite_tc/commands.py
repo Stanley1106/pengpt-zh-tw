@@ -1,0 +1,41 @@
+"""Command-line commands that write: write, writers."""
+import argparse
+import sys
+from pathlib import Path
+
+from .layout import LayoutParams
+
+
+def write(argv=None):
+    ap = argparse.ArgumentParser(prog="handwrite-tc write", description="write text as handwriting (PNG or SVG)")
+    ap.add_argument("text", nargs="?", help="text to write; omit to read --file or stdin")
+    ap.add_argument("-f", "--file", help="read the text from this file")
+    ap.add_argument("-o", "--out", required=True, help="output .png or .svg")
+    ap.add_argument("--writer", default="", help="a training writer (see `handwrite-tc writers`)")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--temperature", type=float, default=0.4, help="lower is neater, higher is looser")
+    ap.add_argument("--width", type=float, default=3.2, help="line width, in model units (~14 characters at 3.2)")
+    ap.add_argument("--pull", type=float, default=LayoutParams.pull,
+                    help="0 keeps the model's character sizes, 1 uses natural sizes")
+    a = ap.parse_args(argv)
+    text = a.text if a.text is not None else (Path(a.file).read_text(encoding="utf-8") if a.file else sys.stdin.read())
+
+    from .engine import Handwriter, WriteOptions
+    from .render import to_png, to_svg
+    hw = Handwriter()
+    page = hw.write(text, WriteOptions(writer=a.writer, temperature=a.temperature, seed=a.seed,
+                                       layout=LayoutParams(line_width=a.width, pull=a.pull)))
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.suffix.lower() == ".svg":
+        out.write_text(to_svg(page), encoding="utf-8")
+    else:
+        out.write_bytes(to_png(page))
+    print(f"{out}: {page.lines} lines" + (f"; skipped {page.skipped!r}" if page.skipped else ""))
+
+
+def writers(argv=None):
+    argparse.ArgumentParser(prog="handwrite-tc writers", description="list the writers the model knows").parse_args(argv)
+    from .engine import Handwriter
+    print("\n".join(Handwriter().writers))
+
