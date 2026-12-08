@@ -12,6 +12,7 @@ class Config:
     root: Path
     pengpt: Path        # PenGPT-Chinese checkout (with pengpt/ patched), see scripts/fetch_third_party.sh
     checkpoint: Path    # fine-tuned model
+    english: Path       # PenGPT's English handwriting model, for Latin letters and digits
     glyphs: Path        # glyph table the model is told characters by (data/glyphs.py)
     sizes: Path         # natural size of each character (data/sizes.py)
     device: str
@@ -28,6 +29,7 @@ class Config:
         return cls(root=root,
                    pengpt=path("HANDWRITE_PENGPT", "third_party/PenGPT-Chinese"),
                    checkpoint=path("HANDWRITE_CHECKPOINT", "models/ft-stust-v2.pt"),
+                   english=path("HANDWRITE_ENGLISH", "third_party/hand.pt"),
                    glyphs=path("HANDWRITE_GLYPHS", "data/glyph/glyph_moe.hand.parquet"),
                    sizes=path("HANDWRITE_SIZES", "data/sizes/char_sizes.json"),
                    device=device)

@@ -3,7 +3,8 @@
 # usage: scripts/fetch_third_party.sh
 #
 # Makes: third_party/PenGPT-Chinese (pengpt-zh.patch and patches/finetune.patch applied, released weights in
-# weights/) and third_party/graphics.txt (Make Me a Hanzi). Data and the fine-tuned model: see README.md.
+# weights/), third_party/graphics.txt (Make Me a Hanzi) and third_party/hand.pt (PenGPT's English handwriting model).
+# Data and the fine-tuned model: see README.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -11,6 +12,8 @@ ROOT=$PWD
 PENGPT_CHINESE=https://github.com/AllenReder/PenGPT-Chinese
 PENGPT_CHINESE_COMMIT=3301a43bbdb733d6afcf4a3d29294de259289cb7
 MMAH_COMMIT=bddc96d41bef78427ed0e034e9f7e31d71fd1b92
+HAND=https://github.com/greydanus/pengpt/releases/download/models-2026-11-16/hand.pt
+HAND_SHA256=b63ab502931cd0fde18d4086b8df627abc20c222186953c0576aabc7b8e63082
 
 mkdir -p third_party
 if [ ! -d third_party/PenGPT-Chinese/.git ]; then
@@ -27,4 +30,10 @@ git -C "$pengpt" apply --reverse --check "$ROOT/patches/finetune.patch" 2>/dev/n
 [ -f third_party/graphics.txt ] ||
     curl -fsSL -o third_party/graphics.txt \
         "https://raw.githubusercontent.com/skishore/makemeahanzi/$MMAH_COMMIT/graphics.txt"
+
+if [ ! -f third_party/hand.pt ]; then
+    curl -fsSL -o third_party/hand.pt.part "$HAND"
+    echo "$HAND_SHA256  third_party/hand.pt.part" | sha256sum -c --quiet
+    mv third_party/hand.pt.part third_party/hand.pt
+fi
 echo "done"
