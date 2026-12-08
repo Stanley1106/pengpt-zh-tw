@@ -110,7 +110,7 @@ def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit
     if pen == "pencil":                                            # graphite feels grain finer than the paper's bumps
         fine = gaussian_filter(rng.normal(0, 1, (H, W)), 0.3 * g)
         grit = 0.6 * tooth + 0.4 * np.clip(fine / (fine.std() + 1e-9) * 0.2 + 0.5, 0, 1)
-    lead = 1.75                                                    # pencil tip radius, grain units; dulls as it writes
+    lead = 1.75                                                    # pencil tip radius, grain units
     for s in page.strokes:
         p, t = resample(np.asarray(s, float)[:, :2] - lo, 1 / S)
         pr, v = pressure(p, t, rng)
@@ -139,7 +139,6 @@ def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit
             for i in range(n):
                 stamp(layer, *q[i], 1.3 * lead * g, 1.0)
                 stamp(press, *q[i], 1.5 * lead * g, pr[i], soft=True)  # a cone of lead: the rim presses lightly
-            lead = min(lead + 0.003, 2.3)
             layer *= np.clip((grit[win] + 0.6 * press - 0.45) / 0.3, 0, 1) * (0.35 + 0.65 * press)   # peaks catch first
             layer = 0.85 * (1 - np.exp(-2.0 * layer))                   # graphite saturates short of black
         else:
