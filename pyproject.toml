@@ -7,6 +7,8 @@ name = "handwrite-tc"
 version = "0.1.0"
 description = "Traditional Chinese handwriting generation on top of PenGPT-Chinese"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "numpy",

@@ -132,6 +132,7 @@ tests/            pytest
 
 ## 授權與致謝
 
+- 程式碼為 [Apache-2.0](LICENSE)。資料與權重另有授權，見下。
 - 本 repo 不含任何資料或權重。PenGPT-Chinese 與 PenGPT 為 Apache-2.0，於安裝時下載（含 PenGPT 的英文模型 `hand.pt`）；`patches/finetune.patch` 為對其的修改。
 - 南臺手寫字集為 CC BY-NC 4.0、CASIA 僅限研究用途：以此訓練的模型**只能非商業使用**。
 - 筆畫骨架來自教育部《國字標準字體筆順學習網》，筆順動畫為 CC BY-NC-ND 3.0 TW。
