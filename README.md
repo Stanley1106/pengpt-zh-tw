@@ -8,7 +8,7 @@ handwrite-tc write "今天下了一場小雨，空氣很清新。我們沿著河
 
 ![範例：上面這行指令的輸出](docs/sample.png)
 
-以 [PenGPT-Chinese](https://github.com/AllenReder/PenGPT-Chinese) 為基礎，用南臺科技大學手寫字集 fine-tune。只寫漢字與標點，數字、英文會被跳過。
+以 [PenGPT-Chinese](https://github.com/AllenReder/PenGPT-Chinese) 為基礎，用南臺科技大學手寫字集 fine-tune；英文與數字交給 [PenGPT](https://github.com/greydanus/pengpt) 原本的英文手寫模型。
 
 ## 安裝
 
@@ -17,7 +17,7 @@ handwrite-tc write "今天下了一場小雨，空氣很清新。我們沿著河
 ```bash
 pip install torch                  # 照你的平台與 CUDA 版本，見 pytorch.org
 pip install -e ".[data,dev]"
-scripts/fetch_third_party.sh       # 下載固定版本的 PenGPT-Chinese、權重與 Make Me a Hanzi
+scripts/fetch_third_party.sh       # 下載固定版本的 PenGPT-Chinese、權重、Make Me a Hanzi 與 PenGPT 英文模型
 pytest
 ```
 
@@ -36,6 +36,7 @@ handwrite-tc write -f note.txt -o note.svg                # 讀檔
 | `--seed` | 0 | 換一個數字就是另一次書寫 |
 | `--style` | | 自己的書寫者向量（見下一節） |
 | `--writer` | | 南臺的某位書寫者（`handwrite-tc writers` 列出全部） |
+| `--en-writer` | f6he9 | 英文與數字的筆跡，PenGPT 英文模型的書寫者代號（不受 `--writer`、`--style` 影響） |
 | `--redraw` | 3 | 跟骨架差太多的字最多重寫幾輪；0 關閉 |
 | `--width` | 3.2 | 行寬（約 14 字） |
 | `--pull` | 0.7 | 字的大小：0 照模型、1 照該字的自然大小 |
@@ -47,6 +48,10 @@ handwrite-tc write -f note.txt -o note.svg                # 讀檔
 ![同一句話在不同筆、溫度與書寫者下的樣子](docs/options.png)
 
 PenGPT 的筆畫沒有時間資訊，原子筆與鉛筆的筆壓是從筆畫形狀推估：轉折、起筆與收筆慢而重，長筆畫中段快而輕，落筆時會先壓一下。
+
+英文與數字以詞為單位寫，大寫高度約為漢字的 0.72 倍、對齊漢字的中線：
+
+![中英混排範例](docs/english.png)
 
 ### 寫得像自己
 
@@ -100,13 +105,13 @@ handwrite-tc glyphs data/moe/xml third_party/graphics.txt data/glyph/glyph_moe.h
 | `data/sizes/char_sizes.json` | `handwrite-tc sizes data/hand/stust.hand.parquet data/sizes/char_sizes.json` |
 | `models/ft-stust-v2.pt` | `scripts/train_stust.sh ft-stust-v2`，再把 `out/ft-stust-v2/best.pt` 複製過去 |
 
-路徑都可用環境變數覆寫：`HANDWRITE_ROOT`、`HANDWRITE_PENGPT`、`HANDWRITE_CHECKPOINT`、`HANDWRITE_GLYPHS`、`HANDWRITE_SIZES`、`HANDWRITE_DEVICE`。
+路徑都可用環境變數覆寫：`HANDWRITE_ROOT`、`HANDWRITE_PENGPT`、`HANDWRITE_CHECKPOINT`、`HANDWRITE_ENGLISH`、`HANDWRITE_GLYPHS`、`HANDWRITE_SIZES`、`HANDWRITE_DEVICE`。
 
 ## 程式結構
 
 ```
 src/handwrite_tc/
-  engine.py       Handwriter：載入模型，文字 → Page
+  engine.py       Handwriter：載入模型，文字 → Page（英數字交給英文模型）
   layout.py       排版：字的大小、換行、抖動
   punctuation.py  標點的手寫範本
   style.py        用自己的字擬合書寫者向量
@@ -127,7 +132,7 @@ tests/            pytest
 
 ## 授權與致謝
 
-- 本 repo 不含任何資料或權重。PenGPT-Chinese 為 Apache-2.0，於安裝時下載；`patches/finetune.patch` 為對其的修改。
+- 本 repo 不含任何資料或權重。PenGPT-Chinese 與 PenGPT 為 Apache-2.0，於安裝時下載（含 PenGPT 的英文模型 `hand.pt`）；`patches/finetune.patch` 為對其的修改。
 - 南臺手寫字集為 CC BY-NC 4.0、CASIA 僅限研究用途：以此訓練的模型**只能非商業使用**。
 - 筆畫骨架來自教育部《國字標準字體筆順學習網》，筆順動畫為 CC BY-NC-ND 3.0 TW。
 - 使用南臺資料發表時須註明：「本論文所使用之中文手寫字集，由南臺科技大學電子系所提供，謹此一併感謝。」
