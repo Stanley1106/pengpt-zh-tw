@@ -90,3 +90,40 @@ def test_svg_has_one_path_per_stroke():
     page = layout([Item("門", box(0.22)), Item("。")], SIZES)
     svg = to_svg(page)
     assert svg.startswith("<svg") and svg.count("M") == len(page.strokes)
+
+
+def word(width):
+    """a Latin word's ink: capitals 1 high standing on y=0"""
+    return [np.array([[0, 0], [0, -1], [width, -1], [width, 0]], float)]
+
+
+def latin(text, width=1.0):
+    return Item(text, word(width), latin=True)
+
+
+STILL = LayoutParams(size_jitter=0, baseline_jitter=0, pull=1)
+
+
+def extents(page):
+    return [(s[:, 0].min(), s[:, 0].max(), s[:, 1].min(), s[:, 1].max()) for s in page.strokes]
+
+
+def test_latin_capitals_are_centred_on_the_line():
+    p = STILL
+    (x0, x1, y0, y1), = extents(layout([latin("AI")], SIZES, p))
+    assert y1 - y0 == pytest.approx(p.latin_cap * p.em)
+    assert (y0 + y1) / 2 == pytest.approx(-p.em / 2)
+
+
+def test_gaps_around_latin_words():
+    p = STILL
+    hanzi, ai, agent, hanzi2 = extents(layout([Item("門", box(0.22)), latin("AI"), Item(" "), latin("agent", 2),
+                                               Item(" "), Item("口", box(0.13))], SIZES, p))
+    assert ai[0] - hanzi[1] == pytest.approx(p.latin_gap)         # a space beside a Latin word adds nothing
+    assert agent[0] - ai[1] == pytest.approx(p.latin_space * p.em)
+    assert hanzi2[0] - agent[1] == pytest.approx(p.latin_gap)
+
+
+def test_latin_without_ink_is_skipped():
+    page = layout([Item("AI", None, latin=True), Item("門", box(0.22))], SIZES)
+    assert page.skipped == "AI" and len(page.strokes) == 1
