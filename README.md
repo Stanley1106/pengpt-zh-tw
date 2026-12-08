@@ -3,7 +3,7 @@
 把文字寫成**繁體中文、台灣筆順**的手寫字，輸出 PNG／SVG；也能照你的筆跡寫。
 
 ```bash
-handwrite-tc write "今天下了一場小雨，空氣很清新。我們沿著河邊散步，看見幾隻鳥在樹上唱歌，心情也跟著輕鬆起來。" --seed 2 -o out.png
+handwrite-tc write "今天下了一場小雨，空氣很清新。我們沿著河邊散步，看見幾隻鳥在樹上唱歌，心情也跟著輕鬆起來。" --seed 2 --pen ballpoint --paper lined -o out.png
 ```
 
 ![範例：上面這行指令的輸出](docs/sample.png)
@@ -39,6 +39,14 @@ handwrite-tc write -f note.txt -o note.svg                # 讀檔
 | `--redraw` | 3 | 跟骨架差太多的字最多重寫幾輪；0 關閉 |
 | `--width` | 3.2 | 行寬（約 14 字） |
 | `--pull` | 0.7 | 字的大小：0 照模型、1 照該字的自然大小 |
+| `--pen` | plain | `ballpoint` 原子筆、`pencil` 鉛筆，會依推估的筆壓變化（只限 PNG） |
+| `--paper` | plain | `lined` 橫線紙（只限 PNG） |
+
+同一句話換不同選項：
+
+![同一句話在不同筆、溫度與書寫者下的樣子](docs/options.png)
+
+PenGPT 的筆畫沒有時間資訊，原子筆與鉛筆的筆壓是從筆畫形狀推估：轉折、起筆與收筆慢而重，長筆畫中段快而輕，落筆時會先壓一下。
 
 ### 寫得像自己
 
@@ -66,6 +74,9 @@ from handwrite_tc.render import to_svg, to_png
 hw = Handwriter()                         # 載入一次，可重複使用
 page = hw.write("你好，世界。", WriteOptions(temperature=0.4, seed=1))
 svg = to_svg(page)                        # page.strokes：每一筆的 (n, 2) 座標，可自己畫
+
+from handwrite_tc import ink
+png = ink.to_png(page, pen="ballpoint", paper="lined")
 ```
 
 ## 資料與模型
@@ -101,6 +112,7 @@ src/handwrite_tc/
   style.py        用自己的字擬合書寫者向量
   check.py        壞字判定（跟骨架差太多就重寫）
   render.py       Page → SVG／PNG
+  ink.py          Page → 原子筆／鉛筆、橫線紙的 PNG
   config.py       所有路徑（環境變數 HANDWRITE_*）
   vendor.py       匯入 PenGPT-Chinese
   cli.py          handwrite-tc 指令；commands.py 是 write／writers
