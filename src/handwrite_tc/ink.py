@@ -4,7 +4,8 @@ PenGPT gives each stroke's path but not its timing, so pen speed is estimated th
 kinematic theory, as used for rendering by Berio et al.): a stroke is cut at its curvature peaks, where a real pen
 slows down, and each piece gets a bell-shaped speed that peaks early. Slow means more pressure, and a Chinese stroke
 also presses down as the pen lands. Ink goes down as discs whose size and darkness follow pressure, over a paper
-height field: a fast, light ballpoint skips the paper's valleys, and graphite only reaches where pressure beats them.
+height field: a ballpoint lays down more ink the longer it stays and touches the paper where tooth, pressure and
+dwell reach (after Stapleton's Wet Ink), and graphite only reaches where pressure beats the valleys.
 """
 from __future__ import annotations
 
@@ -118,15 +119,17 @@ def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit
         layer = np.zeros((by1 - by0, bx1 - bx0))
         n = len(q)
         if pen == "ballpoint":
+            dwell = 0.13 / (v + 0.08)                                  # time the ball spends here: 1 at the slowest
+            bearing = 2 * pr - 1                                       # easing off starves more than pressing floods
+            amount = (1 - np.exp(-3 * (dwell + 0.35))) * np.maximum(0.15, 1 + 0.3 * np.minimum(bearing, 0.5 * bearing))
+            press, stay = np.zeros_like(layer), np.zeros_like(layer)
             for i in range(n):
-                stamp(layer, *q[i], 1.9 * g * (0.75 + 0.5 * pr[i]), 0.95 * (0.62 + 0.38 * pr[i]) * (1 - 0.25 * v[i]))
+                stamp(layer, *q[i], 1.9 * g * (0.8 + 0.4 * pr[i]), 0.95 * min(amount[i], 1))
+                stamp(press, *q[i], 2.2 * g, pr[i])
+                stamp(stay, *q[i], 2.2 * g, dwell[i])
             stamp(layer, *q[0], 2.6 * g, 1.0)                     # ink blob where the ball lands
-            flow = gaussian_filter1d(rng.normal(0, 1, n), 25 * g)  # ink-flow fluctuation along the stroke
-            flow = (flow - flow.mean()) / (flow.std() + 1e-9)
-            starve = np.zeros_like(layer)
-            for i in range(0, n, 2):
-                stamp(starve, *q[i], 2.8 * g, np.clip(1.3 * v[i] - 0.6 * pr[i] + 0.15 * flow[i], 0, 1), soft=True)
-            layer *= 1 - 0.8 * starve * np.clip((0.48 - tooth[win]) / 0.3, 0, 1)   # fast and light: the ball skips
+            reach = np.clip((tooth[win] + 0.5 * press + 0.25 * stay - 0.42) / 0.36, 0, 1)
+            layer *= 1 - 0.25 * (1 - reach * reach * (3 - 2 * reach))   # fast and light: the ball misses some valleys
         elif pen == "pencil":
             press = np.zeros_like(layer)
             for i in range(n):
