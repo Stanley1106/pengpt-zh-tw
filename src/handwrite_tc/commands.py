@@ -19,7 +19,13 @@ def write(argv=None):
     ap.add_argument("--width", type=float, default=3.2, help="line width, in model units (~14 characters at 3.2)")
     ap.add_argument("--pull", type=float, default=LayoutParams.pull,
                     help="0 keeps the model's character sizes, 1 uses natural sizes")
+    ap.add_argument("--pen", default="plain", choices=("plain", "ballpoint", "pencil"),
+                    help="ballpoint and pencil vary with an estimated pen pressure (PNG only)")
+    ap.add_argument("--paper", default="plain", choices=("plain", "lined"), help="lined: ruled paper (PNG only)")
     a = ap.parse_args(argv)
+    textured = a.pen != "plain" or a.paper != "plain"
+    if textured and Path(a.out).suffix.lower() == ".svg":
+        ap.error("--pen and --paper need a .png output")
     text = a.text if a.text is not None else (Path(a.file).read_text(encoding="utf-8") if a.file else sys.stdin.read())
 
     from .engine import Handwriter, WriteOptions
@@ -35,6 +41,9 @@ def write(argv=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.suffix.lower() == ".svg":
         out.write_text(to_svg(page), encoding="utf-8")
+    elif textured:
+        from . import ink
+        out.write_bytes(ink.to_png(page, pen=a.pen, paper=a.paper, seed=a.seed))
     else:
         out.write_bytes(to_png(page))
     print(f"{out}: {page.lines} lines" + (f"; skipped {page.skipped!r}" if page.skipped else ""))
