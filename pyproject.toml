@@ -17,10 +17,11 @@ dependencies = [
     # needed by PenGPT-Chinese itself
     "einops",
     "pillow",
+    "scipy",
 ]
 
 [project.optional-dependencies]
-data = ["opencc-python-reimplemented", "scipy"]
+data = ["opencc-python-reimplemented"]
 dev = ["pytest"]
 
 [project.scripts]
