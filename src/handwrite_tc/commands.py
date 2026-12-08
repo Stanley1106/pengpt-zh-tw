@@ -3,6 +3,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .engine import WriteOptions
 from .layout import LayoutParams
 
 
@@ -13,6 +14,8 @@ def write(argv=None):
     ap.add_argument("-o", "--out", required=True, help="output .png or .svg")
     ap.add_argument("--writer", default="", help="a training writer (see `handwrite-tc writers`)")
     ap.add_argument("--style", help="a writer vector from `handwrite-tc style` (your own hand); overrides --writer")
+    ap.add_argument("--en-writer", default=WriteOptions.en_writer,
+                    help="the English model's writer, for Latin letters and digits")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--temperature", type=float, default=0.4, help="lower is neater, higher is looser")
     ap.add_argument("--redraw", type=int, default=3, help="rounds of rewriting badly written characters (0: off)")
@@ -28,7 +31,7 @@ def write(argv=None):
         ap.error("--pen and --paper need a .png output")
     text = a.text if a.text is not None else (Path(a.file).read_text(encoding="utf-8") if a.file else sys.stdin.read())
 
-    from .engine import Handwriter, WriteOptions
+    from .engine import Handwriter
     from .render import to_png, to_svg
     hw = Handwriter()
     if a.style:
@@ -36,7 +39,7 @@ def write(argv=None):
         a.writer = Path(a.style).stem
         hw.add_writer(a.writer, np.load(a.style))
     page = hw.write(text, WriteOptions(writer=a.writer, temperature=a.temperature, seed=a.seed, redraw=a.redraw,
-                                       layout=LayoutParams(line_width=a.width, pull=a.pull)))
+                                       layout=LayoutParams(line_width=a.width, pull=a.pull), en_writer=a.en_writer))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.suffix.lower() == ".svg":
