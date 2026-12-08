@@ -1,4 +1,4 @@
-"""Page -> PNG that looks written with a pen on paper.
+"""Page -> PNG that looks written with a pen on plain or ruled paper.
 
 PenGPT gives each stroke's path but not its timing, so pen speed is estimated the sigma-lognormal way (Plamondon's
 kinematic theory, as used for rendering by Berio et al.): a stroke is cut at its curvature peaks, where a real pen
@@ -14,11 +14,13 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
-from .layout import Page
+from .layout import LayoutParams, Page
 
 PENS = ("plain", "ballpoint", "pencil")
+PAPERS = ("plain", "lined")
 INK_RGB = {"plain": (17, 17, 17), "ballpoint": (22, 34, 95), "pencil": (62, 64, 72)}
 PAPER_RGB = (250, 248, 241)
+RULE_RGB = (170, 195, 225)
 SUPERSAMPLE = 2
 GRAIN = 1 / 420        # size of one paper-grain unit, in model units
 
@@ -88,10 +90,13 @@ def paper_height(h: int, w: int, g: float, rng: np.random.Generator) -> np.ndarr
     return np.clip((z - 0.5) * 1.6 + 0.5, 0, 1)
 
 
-def to_png(page: Page, pen: str = "ballpoint", px_per_unit: float = 300, margin: float = 0.2,
-           seed: int = 0) -> bytes:
+def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit: float = 300, margin: float = 0.2,
+           line_height: float = LayoutParams.line_height, seed: int = 0) -> bytes:
+    """`line_height` places the rules of lined paper on the baselines; give the one the page was laid out with"""
     if pen not in PENS:
         raise ValueError(f"pen must be one of {PENS}")
+    if paper not in PAPERS:
+        raise ValueError(f"paper must be one of {PAPERS}")
     rng = np.random.default_rng(seed)
     S = px_per_unit * SUPERSAMPLE                                  # drawing pixels per model unit
     g = S * GRAIN                                                  # drawing pixels per grain unit
@@ -139,10 +144,16 @@ def to_png(page: Page, pen: str = "ballpoint", px_per_unit: float = 300, margin:
     elif pen == "ballpoint":
         ink = np.clip(ink * (1 + 0.06 * gaussian_filter(rng.normal(0, 1, ink.shape), 0.7 * g)), 0, 1)
 
-    paper = np.ones((H, W, 3)) * np.array(PAPER_RGB) / 255
-    paper *= 1 - 0.02 * np.clip(gaussian_filter(rng.normal(0, 1, (H, W)), 1.5 * g), -2, 2)[..., None]
+    bg = np.ones((H, W, 3)) * np.array(PAPER_RGB) / 255
+    bg *= 1 - 0.02 * np.clip(gaussian_filter(rng.normal(0, 1, (H, W)), 1.5 * g), -2, 2)[..., None]
+    if paper == "lined":
+        thick = max(2, round(2 * g))
+        for k in range(int(np.ceil(lo[1] / line_height)), int((lo[1] + H / S) / line_height) + 1):
+            y = int((k * line_height + 0.02 - lo[1]) * S)      # baselines sit at multiples of line_height
+            if 0 <= y < H - thick:
+                bg[y:y + thick] = 0.55 * bg[y:y + thick] + 0.45 * np.array(RULE_RGB) / 255
     a = ink[..., None]
-    img = paper * (1 - a) + np.array(INK_RGB[pen]) / 255 * a
+    img = bg * (1 - a) + np.array(INK_RGB[pen]) / 255 * a
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     buf = io.BytesIO()
     im.resize((W // SUPERSAMPLE, H // SUPERSAMPLE), Image.LANCZOS).save(buf, format="PNG", optimize=True)

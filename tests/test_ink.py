@@ -39,6 +39,16 @@ def test_pencil_is_lighter_than_ballpoint():
     assert np.percentile(pencil, 1) > np.percentile(ball, 1)
 
 
-def test_unknown_pen():
+def test_lined_paper_rules_the_baseline():
+    plain = gray(ink.to_png(page(), pen="plain", px_per_unit=200))
+    lined = gray(ink.to_png(page(), pen="plain", paper="lined", px_per_unit=200))
+    rows = np.where((plain - lined).mean(1) > 10)[0]
+    baseline = int((0 + 0.02 - (-0.1 - 0.2)) * 200)          # y = 0, 0.2 units of margin above the top at -0.1
+    assert len(rows) and np.abs(rows - baseline).min() <= 2
+
+
+def test_unknown_pen_or_paper():
     with pytest.raises(ValueError):
         ink.to_png(page(), pen="brush")
+    with pytest.raises(ValueError):
+        ink.to_png(page(), paper="grid")
