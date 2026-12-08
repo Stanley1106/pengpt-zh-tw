@@ -5,7 +5,8 @@ kinematic theory, as used for rendering by Berio et al.): a stroke is cut at its
 slows down, and each piece gets a bell-shaped speed that peaks early. Slow means more pressure, and a Chinese stroke
 also presses down as the pen lands. Ink goes down as discs whose size and darkness follow pressure, over a paper
 height field: a ballpoint lays down more ink the longer it stays and touches the paper where tooth, pressure and
-dwell reach (after Stapleton's Wet Ink), and graphite only reaches where pressure beats the valleys.
+dwell reach (after Stapleton's Wet Ink), and graphite catches on the peaks where pressure beats the valleys, so the
+lightly pressed rim of the lead leaves a grainy edge.
 """
 from __future__ import annotations
 
@@ -106,6 +107,9 @@ def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit
     W, H = int((x1 - x0 + 2 * margin) * S), int((y1 - y0 + 2 * margin) * S)
     tooth = paper_height(H, W, g, rng) if pen != "plain" else None
     ink = np.zeros((H, W))
+    if pen == "pencil":                                            # graphite feels grain finer than the paper's bumps
+        fine = gaussian_filter(rng.normal(0, 1, (H, W)), 0.3 * g)
+        grit = 0.6 * tooth + 0.4 * np.clip(fine / (fine.std() + 1e-9) * 0.2 + 0.5, 0, 1)
     lead = 1.75                                                    # pencil tip radius, grain units; dulls as it writes
     for s in page.strokes:
         p, t = resample(np.asarray(s, float)[:, :2] - lo, 1 / S)
@@ -133,17 +137,17 @@ def to_png(page: Page, pen: str = "ballpoint", paper: str = "plain", px_per_unit
         elif pen == "pencil":
             press = np.zeros_like(layer)
             for i in range(n):
-                stamp(layer, *q[i], lead * g, 1.0)
-                stamp(press, *q[i], lead * g, 0.55 + 0.45 * pr[i])
+                stamp(layer, *q[i], 1.3 * lead * g, 1.0)
+                stamp(press, *q[i], 1.5 * lead * g, pr[i], soft=True)  # a cone of lead: the rim presses lightly
             lead = min(lead + 0.003, 2.3)
-            layer *= np.clip((press + tooth[win] - 0.78) / 0.42, 0, 1)   # graphite reaches where pressure beats the valleys
-            layer = 0.8 * (1 - np.exp(-1.9 * layer))                    # graphite saturates short of black
+            layer *= np.clip((grit[win] + 0.6 * press - 0.45) / 0.3, 0, 1) * (0.35 + 0.65 * press)   # peaks catch first
+            layer = 0.85 * (1 - np.exp(-2.0 * layer))                   # graphite saturates short of black
         else:
             for i in range(n):
                 stamp(layer, *q[i], 2.0 * g, 1.0)
         ink[win] = 1 - (1 - ink[win]) * (1 - layer)               # overlapping strokes get darker
     if pen == "pencil":
-        ink = gaussian_filter(ink, 0.45 * g)
+        ink = gaussian_filter(ink, 0.25 * g)
     elif pen == "ballpoint":
         ink = np.clip(ink * (1 + 0.06 * gaussian_filter(rng.normal(0, 1, ink.shape), 0.7 * g)), 0, 1)
 
